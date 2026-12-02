@@ -308,17 +308,79 @@ def residual_against_floor(residual_ms_: float, residual_rms_ms: float,
         "verdict": verdict,
     }
 
+#checks whether our chosen matching window is actually wider
+#than the largest leftover timing error we measured, and whether we have at least a 2×
+#safety buffer.
 
+#Determine whether our matching window is sufficiently large.
 def window_covers_residual(window_s: float, residual_ms_: float) -> dict[str, Any]:
-    pass
+    window_ms = _positive(window_s, "window_s") * MS_PER_S
+    residual = _nonneg(residual_ms_, "residual_ms")
+
+    if residual == 0.0:
+        raise SkewError("Residual cannot be zero.")
+
+    margin = window_ms / residual
+
+    return {
+        "window_ms": window_ms,
+        "residual_ms": residual,
+        "margin": margin,
+        "covers": window_ms > residual,
+        "comfortable": margin >= COMFORTABLE_MARGIN, #comfortable margin is 2x the margin
+    }
 
 
-def coverage(half_width_ms: float, hop_ms: float, frame_ms: float) -> float:
-   pass
+
+#calculates the exact fraction (from 0.0 to 1.0) of random grid-timing errors
+#that a given window half-width will successfully catch.
+
+#Calculate how much grid timing uncertainty our window captures.
+def coverage(half_width_ms: float, hop_ms: float, frame_ms: float) -> float: #half width window
+    w = _nonneg(half_width_ms, "half_width_ms")
+    h = _positive(hop_ms, "hop_ms")
+    f = _positive(frame_ms, "frame_ms")
+
+    a = min(h, f)
+    b = max(h, f)
+
+    knee_lo = (b - a) / 2.0
+    knee_hi = (b + a) / 2.0
+
+    if w <= knee_lo: #flat plateau region
+        return 2.0 * w / b
+
+    if w >= knee_hi: #full saturation region
+        return 1.0
+
+    u = knee_hi - w #sloped edge region (between two knees)
+
+    return (b - a) / b + (a ** 2 - u ** 2) / (a * b)
 
 
+
+# finds the two key turning points on that coverage curve: where the flat
+#middle section ends, and the exact window width where coverage hits 100% (so making
+#the window any wider adds zero benefit).
+
+#Determine where widening the window stops being beneficial.
 def coverage_knee(hop_ms: float, frame_ms: float) -> dict[str, float]:
-    pass
+    h = _positive(hop_ms, "hop_ms")
+    f = _positive(frame_ms, "frame_ms")
+
+    a = min(h, f)
+    b = max(h, f)
+
+    plateau_ends_ms = (b - a) / 2.0
+    full_ms = (b + a) / 2.0
+
+    coverage_at_plateau = 2.0 * plateau_ends_ms / b
+
+    return {
+        "plateau_ends_ms": plateau_ends_ms,
+        "full_ms": full_ms,
+        "coverage_at_plateau": coverage_at_plateau,
+    }
 
 
 def uncompensated_half_window_ms(skew_ms: float, residual_ms_: float) -> float:

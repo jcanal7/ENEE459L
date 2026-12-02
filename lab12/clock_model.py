@@ -149,18 +149,78 @@ def rms_skew_ms(hop_ms: float, frame_ms_: float) -> float:
     return math.sqrt((a * a + b * b) / UNIFORM_VARIANCE_DIVISOR)
 
 
-def quantisation_floor(hop_ms: float, frame_ms_: float) -> dict[str, Any]:
-    pass
+
+#calculates the smallest possible timing disagreement forced by our
+#audio hop size and camera frame rate, and tells us which sensor is the main bottleneck
+def quantisation_floor(hop_ms: float, frame_ms_: float) -> dict[str, Any]: #audio is hop, camera is frame
+    a = _positive(hop_ms, "hop_ms")
+    b = _positive(frame_ms_, "frame_ms")
+
+    wc = worst_case_skew_ms(a, b)
+    rms = rms_skew_ms(a, b)
+
+    va = a ** 2
+    vb = b ** 2
+
+    dominant = "hop" if a >= b else "frame"
+    share = max(va, vb) / (va + vb)
+
+    return {
+        "worst_case_ms": wc,
+        "rms_ms": rms,
+        "ratio": wc / rms,
+        "dominant": dominant,
+        "dominant_share": share,
+    } #Unavoidable timing uncertainty
 
 
+
+#takes three timestamps from a single event (capture, arrival in code, and
+#final decision), checks that they move forward in time, and separates driver/buffer delay
+#from our own processing delay
 def stamp_triple(capture_s: float, available_s: float,
                  decided_s: float) -> dict[str, float]:
-    pass
+    c = _nonneg(capture_s, "capture_s")
+    a = _nonneg(available_s, "available_s")
+    d = _nonneg(decided_s, "decided_s")
+
+    if a < c or d < a:
+        raise ClockError("Timestamps are out of chronological order.")
+
+    return {
+        "capture_s": c,
+        "available_s": a,
+        "decided_s": d,
+        "to_available_ms": (a - c) * MS_PER_S,
+        "to_decided_ms": (d - a) * MS_PER_S,
+        "total_ms": (d - c) * MS_PER_S,
+    } #Delays within a sensor pipeline
 
 
+
+#compares simultaneous clock readings from two separate processes
+#to prove both programs are reading the exact same clock rather than two drifted or
+#mismatched time sources
 def clock_agreement_ms(readings_a: Sequence[float],
                        readings_b: Sequence[float]) -> float:
-    pass
+    a = list(readings_a)
+    b = list(readings_b)
+
+    if not a or not b:
+        raise ClockError("Clock readings cannot be empty.")
+
+    if len(a) != len(b):
+        raise ClockError("Clock reading lists must have equal lengths.")
+
+    worst = 0.0
+
+    for x, y in zip(a, b):
+        x = _finite(x, "reading_a")
+        y = _finite(y, "reading_b")
+
+        worst = max(worst, abs(x - y))
+
+    return worst * MS_PER_S #Maximum measured disagreement between process clock readings
 
 
 def queue_ms(capture_s: float, available_s: float) -> float:
