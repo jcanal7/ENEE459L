@@ -2,7 +2,7 @@
   "inputs": {
     "audio_file": "recording.wav",
     "hop_ms": 100.0,
-    "frame_ms": 16.666667,
+    "frame_ms": 33.333,
     "window_s": 0.1
   },
   "timestamps": {
@@ -50,15 +50,15 @@
   "floor_analysis": {
     "residual_ms": 40.046799999996,
     "residual_rms_ms": 25.121304515492106,
-    "rms_floor_ms": 29.265704884854685,
-    "worst_case_ms": 58.3333335,
-    "ratio_to_rms": 0.8583871331420638,
+    "rms_floor_ms": 30.42900054361519,
+    "worst_case_ms": 66.6665,
+    "ratio_to_rms": 0.8255711349929047,
     "verdict": "below_floor"
   },
   "coverage_geometry": {
-    "plateau_ends_ms": 41.6666665,
-    "full_ms": 58.3333335,
-    "coverage_at_plateau": 0.83333333,
+    "plateau_ends_ms": 33.3335,
+    "full_ms": 66.6665,
+    "coverage_at_plateau": 0.66667,
     "declared_window_coverage": 1.0,
     "uncompensated_half_window_ms": 430.3660000000047
   },

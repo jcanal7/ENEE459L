@@ -19,14 +19,14 @@
     "minutes_to_exhaust_budget": 9.326955863391765e-07
   },
   "quantisation_floor": {
-    "fps": 60.0,
-    "frame_ms": 16.666666666666668,
+    "fps": 30.0,
+    "frame_ms": 33.333333333333336,
     "hop_ms": 100.0,
-    "worst_case_ms": 58.333333333333336,
-    "rms_ms": 29.265704869035385,
-    "ratio": 1.993231791080248,
+    "worst_case_ms": 66.66666666666667,
+    "rms_ms": 30.429030972509228,
+    "ratio": 2.1908902300206647,
     "dominant": "hop",
-    "dominant_share": 0.972972972972973
+    "dominant_share": 0.9
   },
   "latency_ladders": {
     "camera_ladder_ms": {
